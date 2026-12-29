@@ -1,0 +1,51 @@
+name: Build Desktop Apps
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            label: macOS-AppleSilicon-M1-M4
+          - os: macos-15-intel
+            label: macOS-Intel
+          - os: windows-latest
+            label: Windows-x64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pymupdf opencv-python numpy pyinstaller
+
+      - name: Build with PyInstaller
+        run: |
+          python -m PyInstaller --windowed --onedir --noconfirm --clean --name TibetanPDFTool TBPDF.py
+
+      - name: Upload artifact (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TibetanPDFTool-${{ matrix.label }}
+          path: dist/TibetanPDFTool.app
+
+      - name: Upload artifact (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TibetanPDFTool-${{ matrix.label }}
+          path: dist/TibetanPDFTool
